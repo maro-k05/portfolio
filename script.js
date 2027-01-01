@@ -138,7 +138,19 @@
       c*=.2+.62*side;
       float sx=vX/max(vD,.01);c*=1.-.72*abs(uShade)*smoothstep(-.25,.55,sx*sign(uShade));
       c*=1.-uLow*smoothstep(.02,-.3,vY/max(vD,.01));
-      float a=smoothstep(150.,40.,vD)*smoothstep(1.,7.,vD)*(.55+.45*l);
+      // Circuit traces with data running along them, lit up by a scan that rolls to the horizon
+      vec2 q=vW.xz/vec2(3.2,5.);vec2 id=floor(q),f=fract(q);float aw=.008+vD*.0011;
+      float lane=step(.35,hash(vec2(id.x,3.)));float tx=abs(f.x-.5),tz=abs(f.y-.5)*1.56;
+      float run=smoothstep(aw,0.,tx)*lane;
+      float link=smoothstep(aw,0.,tz)*step(.74,hash(id+5.))*step(.5,f.x);
+      float pr=length(vec2(f.x-.5,(f.y-.5)*1.56));float pad=smoothstep(.02+aw,0.,abs(pr-.06))*step(.74,hash(id+5.));
+      float h=hash(vec2(id.x,9.));float pulse=exp(-fract(vW.z*.022*(h>.5?1.:-1.)+uT*(.16+h*.2)+h*7.)*14.);
+      float wave=exp(-pow((vD-mod(uT*20.,150.))*.13,2.));
+      float glow=(run*(.16+pulse*1.5)+link*.2+pad*.55)*(1.+wave*2.2)+wave*.05;
+      glow*=smoothstep(95.,30.,vD)*smoothstep(3.,10.,vD)*(1.-.6*l);
+      glow*=1.-.7*abs(uShade)*smoothstep(-.25,.55,sx*sign(uShade));glow*=1.-.8*uLow*smoothstep(.02,-.3,vY/max(vD,.01));
+      c+=mix(vec3(.5,.32,1.),vec3(.7,.9,1.),clamp(pulse*run+wave*.5,0.,1.))*glow;
+      float a=smoothstep(150.,40.,vD)*smoothstep(1.,7.,vD)*(.55+.45*l);a=max(a,min(1.,glow));
       gl_FragColor=vec4(c,a);}`);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(420, 170), clouds);
   floor.rotation.x = -Math.PI / 2; floor.position.y = -4.6; floor.renderOrder = -5; floor.frustumCulled = false; scene.add(floor);
@@ -157,6 +169,39 @@
       { blending: THREE.AdditiveBlending });
     const stars = new THREE.Points(g, m); stars.frustumCulled = false; stars.userData.m = m; scene.add(stars);
     scene.userData.stars = m;
+  }
+
+  /* Technologies floating past on both sides of the flight */
+  const holos = [];
+  function addHolos() {
+    const L = (x, ...p) => { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); };
+    const C = (x, a, b, r) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.stroke(); };
+    const ICONS = { // drawn in a 100 x 100 box
+      code: x => { L(x, [30, 28], [8, 50], [30, 72]); L(x, [70, 28], [92, 50], [70, 72]); L(x, [58, 20], [42, 80]); },
+      chip: x => { x.strokeRect(24, 24, 52, 52); x.strokeRect(38, 38, 24, 24); [34, 50, 66].forEach(k => { L(x, [k, 24], [k, 8]); L(x, [k, 76], [k, 92]); L(x, [24, k], [8, k]); L(x, [76, k], [92, k]); }); },
+      net: x => { const a = [[14, 30], [14, 70]], b = [[50, 14], [50, 50], [50, 86]], c = [[86, 50]]; x.globalAlpha = .55; a.forEach(p => b.forEach(q => L(x, p, q))); b.forEach(p => c.forEach(q => L(x, p, q))); x.globalAlpha = 1; [...a, ...b, ...c].forEach(p => { C(x, p[0], p[1], 7); x.fill(); }); },
+      eye: x => { x.beginPath(); x.moveTo(6, 50); x.quadraticCurveTo(50, 6, 94, 50); x.quadraticCurveTo(50, 94, 6, 50); x.stroke(); C(x, 50, 50, 17); C(x, 50, 50, 6); },
+      box: x => { [[8, 8, 1, 1], [92, 8, -1, 1], [8, 92, 1, -1], [92, 92, -1, -1]].forEach(([a, b, s, t]) => L(x, [a + 22 * s, b], [a, b], [a, b + 22 * t])); C(x, 50, 38, 12); x.beginPath(); x.arc(50, 82, 25, Math.PI, 0); x.stroke(); },
+      lens: x => { x.strokeRect(6, 26, 88, 50); C(x, 50, 51, 18); C(x, 50, 51, 8); C(x, 20, 40, 3); },
+      data: x => { [20, 45, 70].forEach(y => { x.beginPath(); x.ellipse(50, y, 34, 10, 0, 0, y === 20 ? 7 : Math.PI); x.stroke(); }); L(x, [16, 20], [16, 70]); L(x, [84, 20], [84, 70]); },
+      term: x => { x.strokeRect(6, 16, 88, 68); L(x, [22, 38], [36, 50], [22, 62]); L(x, [46, 64], [70, 64]); },
+      wave: x => { [14, 28, 42].forEach(r => { x.beginPath(); x.arc(20, 50, r * 1.5, -.75, .75); x.stroke(); }); C(x, 20, 50, 6); },
+      arm: x => { L(x, [14, 90], [54, 90]); L(x, [34, 88], [34, 66]); C(x, 34, 58, 8); L(x, [39, 51], [58, 26]); C(x, 64, 20, 8); L(x, [71, 24], [88, 42]); L(x, [80, 50], [88, 42], [96, 46]); },
+      spark: x => { x.beginPath(); x.moveTo(50, 6); x.quadraticCurveTo(54, 46, 94, 50); x.quadraticCurveTo(54, 54, 50, 94); x.quadraticCurveTo(46, 54, 6, 50); x.quadraticCurveTo(46, 46, 50, 6); x.stroke(); }
+    };
+    const list = [["code", "Python"], ["net", "PyTorch"], ["eye", "OpenCV"], ["box", "YOLOv8"], ["chip", "Raspberry Pi"], ["lens", "RealSense"], ["data", "SQL"], ["spark", "Gemini API"], ["arm", "Robotics"], ["term", "Linux"], ["wave", "Sensors"], ["chip", "Arduino"], ["net", "Neural networks"], ["code", "JavaScript"]];
+    const PERIOD = 112, maps = list.map(([icon, name]) => {
+      const c = document.createElement("canvas"); c.width = 320; c.height = 300; const x = c.getContext("2d");
+      x.translate(85, 24); x.scale(1.5, 1.5); x.strokeStyle = "#efe6ff"; x.fillStyle = "#b79be8"; x.lineWidth = 2.6; x.lineJoin = x.lineCap = "round"; x.shadowColor = "#9a6dff"; x.shadowBlur = 16; ICONS[icon](x);
+      x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#f6f0ff"; x.font = '500 36px "Hanken Grotesk", sans-serif'; x.textAlign = "center"; x.fillText(name, 160, 246);
+      const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; return t;
+    });
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.SpriteMaterial({ map: maps[i % maps.length], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }), s = new THREE.Sprite(m);
+      const side = i % 2 ? 1 : -1, r = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, r2 = Math.abs(Math.sin(i * 78.233) * 12345.678) % 1;
+      s.userData = { x: side * (9 + r * 17), y: -.5 + r2 * 12, z: i / 28 * PERIOD, ph: i * 1.7 }; s.scale.set(4, 3.75, 1).multiplyScalar(.85 + r * .6); s.renderOrder = -2; scene.add(s); holos.push(s);
+    }
+    holos.period = PERIOD;
   }
 
   /* Name made of light */
@@ -270,7 +315,7 @@
     });
     clusters.push(parts);
   });
-  Promise.race([document.fonts.load('500 44px "Hanken Grotesk"'), wait(1800)]).catch(() => {}).then(addLabels);
+  Promise.race([document.fonts.load('500 44px "Hanken Grotesk"'), wait(1800)]).catch(() => {}).then(() => { addLabels(); addHolos(); });
 
   /* Pillars */
   const pillars = NUMBERS.map(([, n]) => {
@@ -284,29 +329,24 @@
   });
   const PILLAR_Z = -222, pillarLabels = $$("#pillars li");
 
-  /* Moon */
-  const MOON_Z = -360;
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(9, 64, 48), shader({ uI: { value: 0 } }, `
-    varying vec3 vN,vP;void main(){vN=normalize(normalMatrix*normal);vP=position/9.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, NOISE + `
-    varying vec3 vN,vP;uniform float uI;
-    float crater(vec2 p){vec2 i=floor(p),f=fract(p);float v=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);float h=hash(i+g);
-      vec2 o=vec2(h,hash(i+g+9.))-f+g;float d=length(o)/(.16+.34*h*h);v+=smoothstep(1.15,.95,d)*-.1+exp(-pow((d-1.)*7.,2.))*.1;}return v;}
-    void main(){
-      vec2 p=vec2(atan(vP.x,vP.z)*1.5,vP.y*1.9);
-      float n=fbm(p*1.7+3.),m=smoothstep(.42,.66,fbm(p*1.05+11.));
-      float s=.86+n*.34-m*.33+crater(p*3.4)+crater(p*7.+4.)*.6;
-      float l=clamp(dot(vN,normalize(vec3(-.55,.5,.75))),0.,1.);
-      vec3 c=vec3(1.,.93,.82)*s*(pow(l,.7)*1.02+.025);
-      c+=vec3(.5,.38,.8)*pow(1.-max(vN.z,0.),3.)*.35;
-      gl_FragColor=vec4(c,uI);}`, { depthWrite: true }));
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), shader({ uI: { value: 0 } }, UV, `varying vec2 vUv;uniform float uI;
-    void main(){float d=length(vUv-.5)*90.;float a=exp(-max(d-9.,0.)*.11)*.42*smoothstep(45.,20.,d);gl_FragColor=vec4(.8,.69,.95,a*uI);}`, { blending: THREE.AdditiveBlending }));
-  scene.add(halo, moon);
-
   /* Pepper and the WRO rover */
   MODELS.light(scene, renderer);
   const pepper = MODELS.pepper(), rover = MODELS.rover();
-  scene.add(pepper.root, rover.root);
+  const car = MODELS.car(), cam = MODELS.cam360(), drone = MODELS.drone();
+  scene.add(pepper.root, rover.root, car.root, cam.root, drone.root);
+  // Tracking boxes: put one around a part of the 3D world, or any screen rectangle
+  const boxes = Object.fromEntries($$("[data-track]").map(el => [el.dataset.track, el]));
+  function track(el, l, t, r, b, o) {
+    el.style.opacity = o.toFixed(3); if (o <= 0) return;
+    const grow = 1 + (1 - o) * .35, w = (r - l) * grow, h = (b - t) * grow;
+    el.style.width = w.toFixed(1) + "px"; el.style.height = h.toFixed(1) + "px";
+    el.style.transform = `translate(${((l + r - w) / 2).toFixed(1)}px,${((t + b - h) / 2).toFixed(1)}px)`;
+  }
+  function trackModel(el, p, hw, y0, y1, o) {
+    if (o <= 0) { el.style.opacity = 0; return; }
+    const at = (x, y) => { v3.set(x, y, p.z).project(camera); return [(v3.x + 1) / 2 * vw, (1 - v3.y) / 2 * vh]; };
+    const [l, t] = at(p.x - hw, p.y + y1), [r, b] = at(p.x + hw, p.y + y0); track(el, l, t, r, b, o);
+  }
   const stage = {}; // project id -> its frame on the page
   $$(".has-model .shot").forEach(b => { stage[b.dataset.open] = b; });
   // Stand a model inside an element's box, at a given distance from the camera
@@ -364,9 +404,6 @@
       g.userData.body.scale.x = g.userData.body.scale.z = g.userData.edge.scale.x = g.userData.edge.scale.z = w;
       g.userData.cap.scale.set(w * 2.1, 3, 1);
     });
-    const mh = 62 * half;
-    moon.position.set(wide ? mh * aspect * .5 : mh * aspect * .25, mh * (wide ? .36 : .5), MOON_Z);
-    halo.position.copy(moon.position); halo.position.z -= 3;
     lastW = vw;
   }
   layout();
@@ -524,14 +561,66 @@
     rover.root.visible = onStage("wro");
     if (rover.root.visible) { standIn(rover, stage.wro, 13, rise); rover.root.rotation.x = .16; rover.update(time.value); }
 
-    /* Darken the clouds behind whichever side holds text */
     const textSide = !wide ? 0 : here.id === "work" ? (wk % 2 ? -1 : 1) : ["skills", "journey", "contact"].includes(here.id) ? -1 : 0;
+
+    /* Background robots: each passes behind a few scenes */
+    car.root.visible = cam.root.visible = drone.root.visible = false;
+    const aq = S.about.q, aOn = S.about.on * ease(.02, .2, aq) * (1 - ease(.8, .96, aq));
+    if (aOn > 0) {
+      const d = 16, hh = half * d, s = wide ? .5 : .36;
+      cam.root.visible = true; cam.root.scale.setScalar(s * lerp(.5, 1, aOn));
+      cam.root.position.set(hh * aspect * (wide ? .76 : .62) + (1 - aOn) * 6, hh * (wide ? .24 : .5) + Math.sin(time.value * .8) * .15, camera.position.z - d);
+      cam.root.rotation.set(.12, -.5 + Math.sin(time.value * .5) * .5 + cx * .3, -.08); cam.update(time.value);
+    }
+    const jOn = S.journey.on * ease(.0, .08, S.journey.q);
+    if (jOn > 0) {
+      const d = wide ? 21 : 24, sway = Math.sin(pos * .0016) * .9, leave = ease(.95, 1, S.journey.q);
+      car.root.visible = true; car.root.scale.setScalar(wide ? .74 : .62);
+      car.root.position.set((wide ? 3 : 0) + sway, (wide ? -4.35 : -2.6) , camera.position.z - d + (1 - jOn) * 20 - leave * 30);
+      car.root.rotation.set(0, Math.PI - Math.cos(pos * .0016) * .22 - .12, 0);
+      car.update(time.value, { speed: 7, steer: Math.sin(pos * .0016) * .2 });
+    }
+    // The car crosses the plain below the projects that have no robot of their own
+    else if (wide && S.work.on > 0 && !featured[wk].model) {
+      const d = 11.5, hh = half * d, dir = wk % 2 ? -1 : 1, far = hh * aspect + 3;
+      car.root.visible = true; car.root.scale.setScalar(.28);
+      car.root.position.set(dir * lerp(-far, far, wf), -.84 * hh, camera.position.z - d);
+      car.root.rotation.set(0, dir * 1.35, 0); car.update(time.value, { speed: 7 });
+    }
+    // The drone brings the project cards, passes behind the numbers and circles the sky at the end
+    const fly = (x, y, d, s, yaw, o) => {
+      const hh = half * d; drone.root.visible = true; drone.root.scale.setScalar(s);
+      drone.root.position.set(x * hh * aspect, y * hh - 3.1 * s + (1 - o) * hh, camera.position.z - d); drone.root.rotation.set(.3, yaw, 0); drone.update(time.value);
+    };
+    const t1 = time.value;
+    if (S.more.on > 0) fly(cx * .05, wide ? .24 : .3, 20, wide ? .42 : .34, Math.sin(t1 * .4) * .5, S.more.on);
+    else if (S.numbers.on > 0) fly(lerp(-1.3, 1.3, S.numbers.q), .5, 30, .7, 1.1, 1);
+    else if (S.contact.on > 0) fly((wide ? .46 : .3) + Math.sin(t1 * .35) * (wide ? .4 : .45), (wide ? .56 : .62) + Math.sin(t1 * .7) * .05, 26, wide ? .6 : .42, Math.cos(t1 * .35) * .9, ease(0, .4, S.contact.q));
+    trackModel(boxes.car, car.root.position, wide ? 2.1 : 1.7, -.1, wide ? 2.75 : 2.3, ease(.6, 1, jOn) * (1 - ease(.9, .96, S.journey.q)));
+
+    /* Recognise Maria and Pepper in the opening */
+    const seen = ease(5.4, 6.1, intro) * (1 - ease(.06, .2, hq));
+    if (seen > 0) {
+      const r = maria.getBoundingClientRect(); track(boxes.maria, r.left + r.width * .32, r.top + r.height * .008, r.left + r.width * .68, r.top + r.height * .245, seen);
+      const s = pepper.root.scale.x; trackModel(boxes.pepper, pepper.root.position, 1.3 * s, 6.85 * s, 9.05 * s, seen);
+    } else boxes.maria.style.opacity = boxes.pepper.style.opacity = 0;
+
+    /* Technologies drift by, staying faint behind words */
+    holos.forEach(s => {
+      const h = s.userData, d = ((z - -h.z) % holos.period + holos.period) % holos.period;
+      s.position.set(h.x + Math.sin(time.value * .3 + h.ph) * .5, h.y + Math.sin(time.value * .5 + h.ph) * .5, z - d);
+      const sx = s.position.x / (d * half * aspect), behind = here.id === "about" || !wide ? 1 - ease(.5, .8, Math.abs(sx)) : textSide ? ease(-.25, .1, sx * textSide) : 0;
+      const o = ease(84, 48, d) * ease(7, 15, d) * (1 - behind * .93) * ease(.86, .66, s.position.y / (d * half)) * (here.id === "home" ? .3 * ease(4, 6, intro) : here.id === "skills" ? .12 : .5);
+      s.visible = o > .01; s.material.opacity = o;
+    });
+
+    /* Darken the clouds behind whichever side holds text */
     clouds.uniforms.uShade.value += (textSide - clouds.uniforms.uShade.value) * (1 - Math.exp(-dt * 5));
 
     const low = !wide ? (here.id === "home" ? .3 : .74) : here.id === "numbers" ? .55 : 0;
     clouds.uniforms.uLow.value += (low - clouds.uniforms.uLow.value) * (1 - Math.exp(-dt * 5));
 
-    /* Project cards fly out of the little moon, one category at a time */
+    /* Project cards fly out of the drone, one category at a time */
     if (S.more.on > 0) {
       const g = clamp(Math.floor((S.more.q - .12) / .72 * groups.length), 0, groups.length - 1);
       if (g !== activeCat) {
@@ -587,13 +676,8 @@
     const jq = S.journey.q * 4;
     gates.forEach((g, i) => {
       g.visible = S.journey.on > 0 && g.position.z < z;
-      g.material.uniforms.uI.value = S.journey.on * lerp(.22, 1, 1 - clamp(i - jq + .1)) * (wide ? 1 : ease(13, 24, z - g.position.z));
+      g.material.uniforms.uI.value = S.journey.on * lerp(.22, 1, 1 - clamp(i - jq + .1)) * (wide ? ease(3, 11, z - g.position.z) : ease(13, 24, z - g.position.z));
     });
-
-    /* Moon */
-    const cOn = S.contact.on; moon.visible = halo.visible = cOn > 0;
-    moon.material.uniforms.uI.value = cOn; halo.material.uniforms.uI.value = cOn;
-    moon.rotation.y = time.value * .012;
 
     renderer.render(scene, camera);
     if (needFog) fogRenderer.render(fogScene, fogCam);
