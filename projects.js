@@ -67,6 +67,30 @@ const PROJECTS = [
     tech: ["Arduino", "Raspberry Pi", "Sensors", "Robotics", "Embedded Systems", "Team Engineering"]
   },
   {
+    id: "pepper-events", category: "Robotics", title: "Pepper's Moments", field: "Robot at university and hospital events",
+    cover: "images/pepper/pepper-moments.jpg",
+    // video: plays on the card (preview: small silent version) and opens full size in the project.
+    video: { src: "videos/pepper-moments.mp4", preview: "videos/pepper-moments-preview.mp4" },
+    overview: "Pepper started as our class project, then went out to meet people: new students, graduates, a full auditorium and hospital patients at Christmas.",
+    // events: each one has a short text and media. A third value in a media entry is a video, and the second is then its still picture.
+    events: [
+      { title: "Class project", when: "Spring 2026", text: "Where it began, with our team getting Pepper to talk, move and recognise people.",
+        media: [["Class project, video", "images/pepper-events/class-project-reel.jpg", "videos/class-project.mp4"], ["Our team with Pepper", "images/pepper-events/class-team.jpg"], ["Me and Pepper", "images/pepper-events/class-maria.jpg"]] },
+      { title: "Orientation day", when: "April 2026", text: "Pepper danced, greeted the new students and took their pictures.",
+        media: [["Orientation day, video", "images/pepper-events/orientation-day-reel.jpg", "videos/orientation-day.mp4"], ["The team at our stand", "images/pepper-events/orientation-team.jpg"], ["Pepper taking pictures of students", "images/pepper-events/orientation-posing.jpg"]] },
+      { title: "Graduation day", when: "June 2026", text: "In a cap and a gold sash, Pepper celebrated with the class of 2026.",
+        media: [["Graduation day, video", "images/pepper-events/graduation-day-reel.jpg", "videos/graduation-day.mp4"], ["Cheering for the graduates", "images/pepper-events/graduation-arms.jpg"], ["Me and Pepper", "images/pepper-events/graduation-maria.jpg"]] },
+      { title: "EdTech Lab launch", when: "October 2026", text: "Pepper stood on stage and welcomed guests at the official launch of the lab.",
+        media: [["EdTech Lab launch, video", "images/pepper-events/edtech-lab-reel.jpg", "videos/edtech-lab.mp4"], ["Welcome to USEK", "images/pepper-events/edtech-welcome.jpg"], ["In front of the auditorium", "images/pepper-events/edtech-hall.jpg"]] },
+      { title: "Saint Barbara's Day", when: "December 2026", text: "Two Peppers in masks and capes, with the robot dog in costume too.",
+        media: [["Saint Barbara's Day, video", "images/pepper-events/saint-barbara-reel.jpg", "videos/saint-barbara.mp4"], ["Me with the masked Peppers", "images/pepper-events/barbara-maria.jpg"], ["The robot dog joins in", "images/pepper-events/barbara-dog.jpg"]] },
+      { title: "Christmas at the hospital", when: "December 2026", text: "Pepper visited patients with sweets and a Christmas message.",
+        media: [["Christmas at the hospital, video", "images/pepper-events/christmas-hospital-reel.jpg", "videos/christmas-hospital.mp4"], ["Ready with the sweets", "images/pepper-events/christmas-candy.jpg"], ["The whole team with Pepper", "images/pepper-events/christmas-team.jpg"]] }
+    ],
+    features: [], gallery: [],
+    tech: []
+  },
+  {
     id: "usek-chatbot", category: "Deep learning", title: "USEK AI Chatbot", field: "Deep learning",
     cover: "images/deeplearning/usek-chatbot.webp",
     overview: "Developed a university virtual assistant using retrieval-augmented generation, web crawling and scraping to answer questions from university information.",

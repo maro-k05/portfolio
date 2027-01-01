@@ -25,8 +25,8 @@
   const groups = CATEGORIES.map(name => PROJECTS.filter(p => p.category === name));
   $("#cats").innerHTML = CATEGORIES.map((name, i) => `<button type="button" data-cat="${i}" aria-pressed="false">${name}</button>`).join("");
   $("#orbit").insertAdjacentHTML("beforeend", groups.map((list, g) => `<div class="cat"><h3>${CATEGORIES[g]}</h3>${list.map(p => `
-    <button class="moon-card" type="button" data-open="${p.id}">
-      <img src="${p.cover}" alt="" decoding="async"><strong>${p.title}</strong><span>${p.field}</span>
+    <button class="moon-card" type="button" data-open="${p.id}"${p.video ? " data-film" : ""}>
+      ${p.video ? `<span class="reel"><video src="${p.video.preview}" poster="${p.cover}" muted loop playsinline preload="none"></video></span>` : `<img src="${p.cover}" alt="" decoding="async">`}<strong>${p.title}</strong><span>${p.field}</span>
     </button>`).join("")}</div>`).join(""));
 
   $("#pillars").innerHTML = NUMBERS.map(([name, n]) => `<li><strong>${n}</strong>${name}</li>`).join("");
@@ -34,28 +34,37 @@
   /* ---------------- Project dialog ---------------- */
   const dialog = $("#project");
   let current = 0;
-  function showProject(id) {
+  // Short event videos play only while they are on screen.
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const loops = new IntersectionObserver(list => list.forEach(e => e.isIntersecting && dialog.open ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: .4 });
+  function showProject(id, film = false) {
     current = PROJECTS.findIndex(p => p.id === id);
     const p = PROJECTS[current];
     $("#pBody").innerHTML = `
       <p class="field">${p.field}</p>
       <h2 id="pTitle">${p.title}</h2>
-      <img src="${p.cover}" alt="${p.title}">
+      ${p.video ? `<div class="film-full"><video src="${p.video.src}" poster="${p.cover}" controls playsinline preload="none"></video></div>` : `<img src="${p.cover}" alt="${p.title}">`}
       <p>${p.overview}</p>
-      <h3>What it does</h3><ul class="feat">${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
+      ${p.features.length ? `<h3>What it does</h3><ul class="feat">${p.features.map(f => `<li>${f}</li>`).join("")}</ul>` : ""}
+      ${(p.events || []).map(e => `<section class="event"><h3>${e.title}</h3><p class="when">${e.when}</p><p>${e.text}</p><div class="shots">${e.media.map(([c, src, film]) => `<figure>${film
+        ? `<video src="${film}" poster="${src}" aria-label="${c}" data-loop muted loop playsinline controls preload="none"></video>`
+        : `<img src="${src}" alt="${c}" loading="lazy">`}<figcaption>${c}</figcaption></figure>`).join("")}</div></section>`).join("")}
       ${p.gallery.length ? `<h3>Gallery</h3><div class="gallery">${p.gallery.map(([c, src]) => `<figure><img src="${src}" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join("")}</div>` : ""}
-      <h3>Built with</h3>${techList(p)}`;
+      ${p.tech.length ? `<h3>Built with</h3>${techList(p)}` : ""}`;
     if (!dialog.open) { dialog.showModal(); document.documentElement.style.overflow = "hidden"; }
     dialog.scrollTop = 0;
+    loops.disconnect();
+    if (!calm.matches) $$("#pBody [data-loop]").forEach(v => loops.observe(v));
+    if (film) $("#pBody video").play().catch(() => {});
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-open]");
-    if (b) showProject(b.dataset.open);
+    if (b) showProject(b.dataset.open, "film" in b.dataset);
     if (e.target === dialog) dialog.close();
   });
   $("#pClose").onclick = () => dialog.close();
   $("#pNext").onclick = () => showProject(PROJECTS[(current + 1) % PROJECTS.length].id);
-  dialog.addEventListener("close", () => { document.documentElement.style.overflow = ""; });
+  dialog.addEventListener("close", () => { $$("#pBody video").forEach(v => v.pause()); document.documentElement.style.overflow = ""; });
 
   /* ---------------- Can this device fly? ---------------- */
   const root = document.documentElement;
@@ -431,7 +440,7 @@
     scrollTo({ top: S.skills.top + S.skills.run * (.1 + .8 * (i + .5) / SKILLS.length), behavior: "smooth" })));
 
   // Keyboard users: focusing something off-stage brings its scene forward.
-  const cards = groups.flatMap((list, g) => list.map((p, i) => ({ el: $(`.moon-card[data-open="${p.id}"]`), g, i, n: list.length, v: 0 })));
+  const cards = $$(".cat").flatMap((box, g) => $$(".moon-card", box).map((el, i, all) => ({ el, film: $("video", el), g, i, n: all.length, v: 0 })));
   const catButtons = $$("[data-cat]"), catY = g => S.more.top + S.more.run * (.12 + .72 * (g + .5) / groups.length);
   catButtons.forEach((b, g) => b.addEventListener("click", () => scrollTo({ top: catY(g), behavior: "smooth" })));
   document.addEventListener("focusin", e => {
@@ -621,6 +630,13 @@
 
     const low = !wide ? (here.id === "home" ? .3 : .74) : here.id === "numbers" ? .55 : 0;
     clouds.uniforms.uLow.value += (low - clouds.uniforms.uLow.value) * (1 - Math.exp(-dt * 5));
+
+    /* Video cards play only while their category is showing */
+    cards.forEach(c => {
+      if (!c.film) return;
+      const show = S.more.on > .4 && c.g === activeCat;
+      if (show !== !!c.playing) { c.playing = show; show ? c.film.play().catch(() => {}) : c.film.pause(); }
+    });
 
     /* Project cards fly out of the drone, one category at a time */
     if (S.more.on > 0) {

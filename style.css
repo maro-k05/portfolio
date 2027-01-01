@@ -71,6 +71,12 @@ html:not(.motion) #home h1 { font-size: clamp(3rem, 8vw, 7rem); line-height: .95
 .moon-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 3px; }
 .moon-card strong { display: block; font-weight: 600; line-height: 1.25; margin: 13px 5px 4px; }
 .moon-card span { display: block; color: var(--soft); font-size: .875rem; margin: 0 5px; line-height: 1.35; }
+.moon-card .reel { position: relative; margin: 0; }
+.reel video { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 3px; }
+.reel::after { content: ""; position: absolute; left: 10px; bottom: 10px; width: 34px; height: 34px; border-radius: 50%; background: rgba(7, 6, 13, .7); box-shadow: inset 0 0 0 1px var(--moon); }
+.reel::before { content: ""; position: absolute; z-index: 1; left: 23px; bottom: 20px; border: solid transparent; border-width: 7px 0 7px 11px; border-left-color: var(--moon); }
+.film-full { margin-top: 26px; }
+.film-full video { display: block; width: auto; max-width: 100%; height: min(76vh, 760px); margin: auto; background: #08070f; border-radius: 6px; }
 .skill-list { margin-top: 32px; display: grid; gap: 18px; }
 .skill-list h3 { font-size: 1.25rem; }
 .skill-list p { color: var(--soft); max-width: 52ch; }
@@ -162,6 +168,17 @@ dialog::backdrop { background: rgba(4, 3, 9, .74); }
 .p-body h3 { font: italic 400 1.9rem/1.1 var(--serif); margin: 44px 0 16px; }
 .p-body .feat { columns: 2 240px; column-gap: 36px; color: var(--soft); }
 .p-body .feat li { padding: 5px 0; break-inside: avoid; }
+.event { margin-top: 44px; }
+.event h3 { margin-bottom: 2px; }
+.event .when { margin: 0 0 8px; color: var(--soft); font-size: .92rem; }
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.shots figure { margin: 0; }
+.shots img, .shots video { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; background: #08070f; border-radius: 4px; }
+.shots figcaption { color: var(--soft); font-size: .88rem; margin-top: 7px; }
+@media (max-width: 620px) {
+  .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shots figure:first-child { grid-column: 1 / -1; }
+}
 .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 22px 18px; }
 .gallery img { width: 100%; height: 210px; object-fit: contain; background: #08070f; border-radius: 4px; }
 .gallery figcaption { color: var(--soft); font-size: .92rem; margin-top: 7px; }
@@ -180,11 +197,13 @@ dialog::backdrop { background: rgba(4, 3, 9, .74); }
   .motion .facts li { font-size: .88rem; flex: 1; }
   .motion .facts strong { font-size: 1.7rem; }
   .motion .maria { left: 39%; }
+  .motion .hero-place { width: 44%; font-size: .92rem; }
   .motion .more-copy { padding-top: 4.9rem; }
   .motion .cats { gap: 0 18px; margin-top: 8px; }
   .motion .cats button { font-size: .98rem; }
   .motion .orbit { top: 61%; }
   .motion .moon-card { width: min(42vw, 23vh); }
+  .motion .reel video { aspect-ratio: 4 / 3; object-position: 50% 42%; }
   .motion .moon-card strong { font-size: .95rem; }
   .motion .moon-card span { font-size: .8rem; }
   .motion .work-step { gap: 22px; }
