@@ -86,6 +86,8 @@
     id: el.id, el, steps: $$(".step", el), z: FLIGHT[el.id], q: 0, on: 0, top: 0, run: 1
   }));
   const S = Object.fromEntries(scenes.map(s => [s.id, s]));
+  const tallQuery = matchMedia("(max-width: 760px), (max-aspect-ratio: 9/10)"); // same rule as style.css
+  let tall = tallQuery.matches;
   let vw, vh, aspect, half; // half = half-height of view per unit of distance
   const FOV = 50;
 
@@ -378,7 +380,7 @@
   let lastW = 0;
   function layout() {
     // Ignore the small height changes phone browsers make when their toolbar hides.
-    vw = root.clientWidth; vh = innerHeight; aspect = vw / vh; half = Math.tan(FOV * Math.PI / 360);
+    tall = tallQuery.matches; vw = root.clientWidth; vh = innerHeight; aspect = vw / vh; half = Math.tan(FOV * Math.PI / 360);
     const pin = $(".stick").offsetHeight;
     scenes.forEach(s => { s.el.style.height = (s.el.dataset.len * 100) + "svh"; });
     scenes.forEach(s => { s.top = s.el.offsetTop; s.run = s.el.offsetHeight - pin; });
@@ -386,7 +388,7 @@
     camera.aspect = aspect; camera.updateProjectionMatrix();
     sky.uniforms.uAspect.value = fog.uniforms.uAspect.value = aspect;
 
-    const H = 2 * half * -NAME_Z, W = H * aspect, wide = aspect > .9;
+    const H = 2 * half * -NAME_Z, W = H * aspect, wide = !tall;
     nameMat.uniforms.uS1.value.set(Math.min(W * .84, H * 1.5), H * .06);
     nameMat.uniforms.uS2.value.set(Math.min(W * .88, H * 1.25), H * (wide ? .25 : .25));
 
@@ -532,10 +534,10 @@
     /* Project spotlight */
     const wt = S.work.q * featured.length, wk = Math.min(featured.length - 1, Math.floor(wt)), wf = wt - wk;
     sky.uniforms.uBeam.value = S.work.on * ease(0, .2, wf) * (1 - ease(.8, 1, wf));
-    sky.uniforms.uBeamX.value = aspect > .9 ? (wk % 2 ? .46 : -.46) : 0;
+    sky.uniforms.uBeamX.value = !tall ? (wk % 2 ? .46 : -.46) : 0;
 
     /* Pepper: beside Maria, in its own project, and waving goodbye */
-    const wide = aspect > .9, lookAt = [mx * 1.1 - .15, my];
+    const wide = !tall, lookAt = [mx * 1.1 - .15, my];
     const onStage = p => S.work.on > 0 && featured[wk].id === p;
     const rise = (1 - ease(.02, .3, wf)) + ease(.8, 1, wf);
     pepper.root.visible = true; pepper.root.rotation.y = 0;
@@ -628,7 +630,7 @@
         catButtons.forEach((b, i) => b.setAttribute("aria-pressed", i === g));
         cards.forEach(c => c.el.classList.toggle("off", c.g !== g));
       }
-      const phone = vw < 760, cw = cards[0].el.offsetWidth, ch = cw * (phone ? 1.28 : 1.06), gap = phone ? 12 : vw * .022;
+      const phone = tall, cw = cards[0].el.offsetWidth, ch = cw * (phone ? 1.28 : 1.06), gap = phone ? 12 : vw * .022;
       cards.forEach(c => {
         c.v += ((c.g === g ? 1 : 0) - c.v) * (1 - Math.exp(-dt * (c.g === g ? 4.5 - c.i * .6 : 9)));
         const cols = phone ? Math.min(2, c.n) : c.n, rows = Math.ceil(c.n / cols), row = Math.floor(c.i / cols);

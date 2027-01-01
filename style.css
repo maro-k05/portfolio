@@ -166,17 +166,21 @@ dialog::backdrop { background: rgba(4, 3, 9, .74); }
 .gallery img { width: 100%; height: 210px; object-fit: contain; background: #08070f; border-radius: 4px; }
 .gallery figcaption { color: var(--soft); font-size: .92rem; margin-top: 7px; }
 
-@media (max-width: 760px) {
+/* Tall screens that report a wide page, such as tablets or phones set to "Desktop site": larger text */
+@media (min-width: 761px) and (max-aspect-ratio: 9/10) { html { font-size: clamp(18px, 2.7vw, 28px); } }
+
+/* Phones and every other tall screen. script.js uses the same rule. */
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
   html:not(.motion) #home, .work-step { grid-template-columns: 1fr; }
   html:not(.motion) #home .maria { grid-column: 1; grid-row: auto; max-height: 64vh; margin: auto; }
   .work-step:nth-child(even) .shot { order: 0; }
   .nav { padding-block: 10px; }
-  .motion .step { padding: 74px var(--gut) 28px; }
+  .motion .step { padding: 4.7rem var(--gut) 28px; }
   .motion .facts { grid-template-columns: repeat(3, 1fr); gap: 16px 18px; margin-top: 30px; }
   .motion .facts li { font-size: .88rem; flex: 1; }
   .motion .facts strong { font-size: 1.7rem; }
   .motion .maria { left: 39%; }
-  .motion .more-copy { padding-top: 78px; }
+  .motion .more-copy { padding-top: 4.9rem; }
   .motion .cats { gap: 0 18px; margin-top: 8px; }
   .motion .cats button { font-size: .98rem; }
   .motion .orbit { top: 61%; }
@@ -190,10 +194,10 @@ dialog::backdrop { background: rgba(4, 3, 9, .74); }
   .motion .work-step .shot { padding: 7px; }
   .reach { gap: 10px; }
   .motion .skills-copy { justify-content: flex-end; }
-  .motion .skills-copy h2 { position: absolute; top: 78px; max-width: none; }
+  .motion .skills-copy h2 { position: absolute; top: 4.9rem; max-width: none; }
   .motion .skill-list { width: 100%; }
   .motion .skill-list button { padding: 4px 0; font-size: 1rem; }
-  .motion .pillars li { width: 72px; font-size: .8rem; }
+  .motion .pillars li { width: 4.5rem; font-size: .8rem; }
   .motion .honours { flex-wrap: nowrap; font-size: .88rem; gap: 16px; }
   .motion .gate-copy { justify-content: flex-end; padding-bottom: 9vh; }
   .motion .contact-copy { justify-content: flex-end; padding-bottom: 110px; }
